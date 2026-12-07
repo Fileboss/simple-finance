@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-A self-hosted dashboard that tracks **monthly account balances** (not transactions) and replaces a hand-maintained Google Sheet. For each account and for the total, it shows the month-end value, the change vs the previous month, and the change since January, in € and %, **separating gains from deposits**. `README.md` (in French) is the design document: read it before changing calculations or scope. The UI and all user-facing text are in French.
+A self-hosted dashboard that tracks **monthly account balances** (not transactions) and replaces a hand-maintained Google Sheet. For each account and for the total, it shows the month-end value, the change vs the previous month, and the change since January, in € and %, **separating gains from deposits**. `docs/conception.md` (in French) is the design document: read it before changing calculations or scope. The UI and all user-facing text are in French.
 
 ## Commands
 

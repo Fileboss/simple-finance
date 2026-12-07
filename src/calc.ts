@@ -1,4 +1,4 @@
-// Calculs du tableau de bord (voir « Calculs » dans le README). Fonctions pures :
+// Calculs du tableau de bord (voir « Calculs » dans docs/conception.md). Fonctions pures :
 // elles ne lisent que les comptes et relevés passés en argument.
 
 import { monthRange } from "./months.ts";

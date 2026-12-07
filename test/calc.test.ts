@@ -7,6 +7,10 @@ const accounts: AccountInput[] = [
   { id: 1, closed: false, baselineMonth: "2026-01", baselineInvested: 105000 },
   { id: 2, closed: false, baselineMonth: null, baselineInvested: null },
 ];
+// Compte sans capital de départ, et relevé, pour les scénarios courts.
+const acc = (id: number, closed = false): AccountInput => ({ id, closed, baselineMonth: null, baselineInvested: null });
+const st = (month: string, accountId: number, value: number, deposits: number | null = 0): StatementInput => ({ month, accountId, value, deposits });
+
 const statements: StatementInput[] = [
   { month: "2025-12", accountId: 1, value: 100000, deposits: null },
   { month: "2026-01", accountId: 1, value: 110000, deposits: 5000 },
@@ -20,12 +24,10 @@ const a = byAccount.get(1)!;
 const b = byAccount.get(2)!;
 
 describe("compute", () => {
-  test("mois contigus du premier au dernier relevé", () => {
+  test("mois contigus du premier au dernier relevé, premier mois sans variation", () => {
     expect(months).toEqual(["2025-12", "2026-01", "2026-02", "2026-03"]);
-  });
-
-  test("premier mois : pas de variation", () => {
     expect(a[0]).toMatchObject({ value: 100000, variation: null, gain: null, ret: null });
+    expect(compute(accounts, [])).toEqual({ months: [], byAccount: new Map(), total: [] });
   });
 
   test("variation brute, gain hors versements et rendement de Dietz", () => {
@@ -86,36 +88,14 @@ describe("compute", () => {
   });
 
   test("versements inconnus : gain et rendement non disponibles, variation brute conservée", () => {
-    const r = compute(
-      [{ id: 1, closed: false, baselineMonth: null, baselineInvested: null }],
-      [
-        { month: "2026-01", accountId: 1, value: 1000, deposits: null },
-        { month: "2026-02", accountId: 1, value: 1500, deposits: null },
-        { month: "2026-03", accountId: 1, value: 1600, deposits: 0 },
-      ],
-    ).total;
+    const r = compute([acc(1)], [st("2026-01", 1, 1000, null), st("2026-02", 1, 1500, null), st("2026-03", 1, 1600)]).total;
     expect(r[1]).toMatchObject({ variation: 500, gain: null, ret: null, ytdVariation: 500, ytdGain: null, ytdRet: null });
     expect(r[2]).toMatchObject({ variation: 100, gain: 100, ytdVariation: 600, ytdGain: null, ytdRet: null });
   });
 
-  test("aucun relevé", () => {
-    expect(compute(accounts, [])).toEqual({ months: [], byAccount: new Map(), total: [] });
-  });
-
   test("compte oublié un mois : valeur inconnue, total incomplet, aucun gain ni perte fictifs", () => {
-    const r = compute(
-      [
-        { id: 1, closed: false, baselineMonth: null, baselineInvested: null },
-        { id: 2, closed: false, baselineMonth: null, baselineInvested: null },
-      ],
-      [
-        { month: "2026-01", accountId: 1, value: 100000, deposits: 0 },
-        { month: "2026-03", accountId: 1, value: 102000, deposits: 0 },
-        { month: "2026-01", accountId: 2, value: 50000, deposits: 0 },
-        { month: "2026-02", accountId: 2, value: 51000, deposits: 0 },
-        { month: "2026-03", accountId: 2, value: 52000, deposits: 0 },
-      ],
-    );
+    const two = [st("2026-01", 2, 50000), st("2026-02", 2, 51000), st("2026-03", 2, 52000)];
+    const r = compute([acc(1), acc(2)], [st("2026-01", 1, 100000), st("2026-03", 1, 102000), ...two]);
     const a = r.byAccount.get(1)!;
     expect(a[1]).toMatchObject({ state: "missing", value: null, variation: null, gain: null, ret: null });
     expect(a[2]).toMatchObject({ state: "held", variation: null, gain: null, ret: null });
@@ -125,37 +105,17 @@ describe("compute", () => {
     expect(r.total[2]).toMatchObject({ incomplete: false, value: 154000, variation: null, gain: null });
     // Depuis janvier, la variation reste juste ; le gain demande les versements de février, inconnus.
     expect(r.total[2]).toMatchObject({ ytdVariation: 4000, ytdGain: null, ytdRet: null });
-  });
 
-  test("compte non clôturé sans relevé au dernier mois : manquant, pas zéro", () => {
-    const r = compute(
-      [
-        { id: 1, closed: false, baselineMonth: null, baselineInvested: null },
-        { id: 2, closed: false, baselineMonth: null, baselineInvested: null },
-      ],
-      [
-        { month: "2026-01", accountId: 1, value: 100000, deposits: 0 },
-        { month: "2026-01", accountId: 2, value: 50000, deposits: 0 },
-        { month: "2026-02", accountId: 2, value: 51000, deposits: 0 },
-      ],
-    );
-    expect(r.byAccount.get(1)![1]!.state).toBe("missing");
-    expect(r.total[1]).toMatchObject({ incomplete: true, variation: null, gain: null });
+    // Compte non clôturé sans relevé au dernier mois : manquant aussi, pas zéro.
+    const last = compute([acc(1), acc(2)], [st("2026-01", 1, 100000), ...two]);
+    expect(last.byAccount.get(1)![2]!.state).toBe("missing");
+    expect(last.total[2]).toMatchObject({ incomplete: true, variation: null, gain: null });
   });
 
   test("compte clôturé : retrait du solde, gain nul, puis exclu du total", () => {
     const r = compute(
-      [
-        { id: 1, closed: true, baselineMonth: "2026-01", baselineInvested: 90000 },
-        { id: 2, closed: false, baselineMonth: null, baselineInvested: null },
-      ],
-      [
-        { month: "2026-01", accountId: 1, value: 100000, deposits: 0 },
-        { month: "2026-02", accountId: 1, value: 0, deposits: -100000 },
-        { month: "2026-01", accountId: 2, value: 50000, deposits: 0 },
-        { month: "2026-02", accountId: 2, value: 151000, deposits: 100000 },
-        { month: "2026-03", accountId: 2, value: 152000, deposits: 0 },
-      ],
+      [{ ...acc(1, true), baselineMonth: "2026-01", baselineInvested: 90000 }, acc(2)],
+      [st("2026-01", 1, 100000), st("2026-02", 1, 0, -100000), st("2026-01", 2, 50000), st("2026-02", 2, 151000, 100000), st("2026-03", 2, 152000)],
     );
     const a = r.byAccount.get(1)!;
     expect(a[1]).toMatchObject({ state: "held", value: 0, variation: -100000, gain: 0, ret: 0, invested: -10000, totalGain: 10000 });

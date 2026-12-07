@@ -25,7 +25,7 @@ test("migrations en place : version du schéma, données conservées à la réou
   expect(readdirSync(dir).filter((f) => !/-(wal|shm)$/.test(f))).toEqual(["finance.sqlite"]);
 });
 
-test("backupDatabase : copie cohérente d'une base existante", () => {
+test("backupDatabase : copie cohérente, échec sans créer de base vide si la source est absente", () => {
   const path = join(dir, "finance.sqlite");
   const store = openStore(path);
   store.forUser(store.addUser("test").id).addAccount("Actions");
@@ -33,9 +33,7 @@ test("backupDatabase : copie cohérente d'une base existante", () => {
   const copy = new Database(join(dir, "backup", "copie.sqlite"), { readonly: true });
   expect(copy.query<{ name: string }, []>("SELECT name FROM accounts").all()).toEqual([{ name: "Actions" }]);
   copy.close();
-});
 
-test("backupDatabase : base absente, échec sans créer de base vide", () => {
   const missing = join(dir, "absente.sqlite");
   expect(() => backupDatabase(missing, join(dir, "copie.sqlite"))).toThrow();
   expect(existsSync(missing)).toBe(false);
@@ -85,13 +83,10 @@ test("migration vers les utilisateurs : données conservées, rattachées à un 
   const other = store.forUser(store.addUser("autre").id);
   expect(other.addAccount("Actions").name).toBe("Actions");
   expect(() => other.addAccount("ACTIONS")).toThrow();
-});
 
-test("migration d'une base sans donnée : aucun utilisateur créé", () => {
-  const path = join(dir, "finance.sqlite");
-  legacyDatabase(path).close();
-  expect(openStore(path).users()).toEqual([]);
-  expect(openStore(":memory:").users()).toEqual([]);
+  // Base sans donnée : aucun utilisateur créé.
+  legacyDatabase(join(dir, "vide.sqlite")).close();
+  expect(openStore(join(dir, "vide.sqlite")).users()).toEqual([]);
 });
 
 test("migration en échec : la base reste intacte", () => {

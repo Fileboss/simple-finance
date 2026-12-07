@@ -72,9 +72,12 @@ test("connexion : cookie protégé, session stockée hachée, déconnexion", asy
   expect((await get("/", cookie)).status).toBe(303);
 });
 
-test("connexion refusée : même réponse pour un compte inconnu, un mot de passe faux ou vide", async () => {
+test("connexion refusée : même réponse pour un compte inconnu ou sans mot de passe, un mot de passe faux ou vide", async () => {
   await user("alice");
-  const responses = await Promise.all([login("alice", "mauvais"), login("inconnu", PASSWORD), login("alice", ""), login("", "")]);
+  store.addUser("nouveau");
+  const responses = await Promise.all(
+    [["alice", "mauvais"], ["inconnu", PASSWORD], ["alice", ""], ["", ""], ["nouveau", PASSWORD], ["nouveau", ""]].map(([n, p]) => login(n!, p!)),
+  );
   const bodies = await Promise.all(responses.map((r) => r.text()));
   for (const r of responses) {
     expect(r.status).toBe(401);
@@ -82,12 +85,6 @@ test("connexion refusée : même réponse pour un compte inconnu, un mot de pass
   }
   expect(new Set(bodies).size).toBe(1);
   expect(bodies[0]).toContain("Identifiant ou mot de passe incorrect.");
-});
-
-test("compte sans mot de passe généré : connexion impossible", async () => {
-  store.addUser("nouveau");
-  expect((await login("nouveau", PASSWORD)).status).toBe(401);
-  expect((await login("nouveau", "")).status).toBe(401);
 });
 
 test("échecs répétés : ralentis, mais le propriétaire peut toujours se connecter", async () => {
@@ -241,6 +238,7 @@ describe("isolation", () => {
   });
 
   test("impossible de modifier les données d'un autre utilisateur", async () => {
+    expect((await get(`/comptes/${accountId}`, bob)).status).toBe(404);
     const edit = await post(`/comptes/${accountId}`, { name: "Volé", color: "#000000", position: "1", closed: "on" }, bob);
     expect(edit.status).toBe(404);
     intact();

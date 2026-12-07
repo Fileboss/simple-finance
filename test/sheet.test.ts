@@ -4,10 +4,8 @@ import { applySheet, checkSheet, parseCsv, parseSheet } from "../src/sheet.ts";
 import { openStore } from "../src/store.ts";
 import { SAMPLE } from "./fixtures.ts";
 
-describe("parseCsv", () => {
-  test("guillemets, séparateur et fins de ligne", () => {
-    expect(parseCsv('a;"b;c";"d ""e"""\nf;;')).toEqual([["a", "b;c", 'd "e"'], ["f", "", ""]]);
-  });
+test("parseCsv : guillemets, séparateur et fins de ligne", () => {
+  expect(parseCsv('a;"b;c";"d ""e"""\nf;;')).toEqual([["a", "b;c", 'd "e"'], ["f", "", ""]]);
 });
 
 describe("parseSheet", () => {
@@ -24,13 +22,10 @@ describe("parseSheet", () => {
     expect(data.ytdVariation).toEqual([null, null, 4975]);
   });
 
-  test("contrôle : tout retombe sur le Sheet", () => {
+  test("contrôle : tout retombe sur le Sheet, un centime d'écart est signalé", () => {
     const checks = checkSheet(data);
     expect(checks).toHaveLength(6);
     expect(checks.filter((c) => c.actual !== c.expected)).toEqual([]);
-  });
-
-  test("contrôle : un centime d'écart est signalé", () => {
     const wrong = parseSheet(SAMPLE.replace('"1 630,00 €"', '"1 630,01 €"'));
     expect(checkSheet(wrong).filter((c) => c.actual !== c.expected)).toEqual([
       { label: "Total", month: "2026-02", expected: 163001, actual: 163000 },
