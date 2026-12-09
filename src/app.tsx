@@ -123,7 +123,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const invalid = passwordError(password);
     if (invalid) return refuse(invalid);
     if (password !== secret(body, "confirm")) return refuse("La confirmation ne correspond pas au nouveau mot de passe.");
-    if (password === current) return refuse("Le nouveau mot de passe doit être différent de l'ancien.");
+    if (password === current) return refuse("Le nouveau mot de passe doit être différent de l’ancien.");
     // Révoque toutes les sessions du compte, celle-ci comprise : on en ouvre une nouvelle.
     store.setPassword(user.id, await hashPassword(password), false);
     startSession(c, user.id);
@@ -185,9 +185,24 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
         deposits: s ? (s.deposits === null ? "" : centsToInput(s.deposits)) : opening ? "" : "0",
       };
     });
+    // Après une suppression, le relevé supprimé revient dans l’URL pour pouvoir l’annuler.
     const deleted = ledger.account(Number(c.req.query("deleted")));
-    const notice = deleted ? `Relevé de ${deleted.name} supprimé pour ${monthLabel(month)}.` : undefined;
-    return c.html(<EntryForm month={month} rows={rows} notice={notice} />);
+    const restored = ledger.account(Number(c.req.query("restored")));
+    const kept = ledger.account(Number(c.req.query("kept")));
+    const value = Number(c.req.query("value"));
+    const deposits = c.req.query("deposits");
+    const undo =
+      deleted && !current.has(deleted.id) && Number.isSafeInteger(value)
+        ? { accountId: deleted.id, value, deposits: deposits && Number.isSafeInteger(Number(deposits)) ? Number(deposits) : null }
+        : undefined;
+    const notice = deleted
+      ? `Relevé de ${deleted.name} supprimé pour ${monthLabel(month)}.`
+      : restored
+        ? `Relevé de ${restored.name} rétabli pour ${monthLabel(month)}.`
+        : kept
+          ? `Un relevé de ${kept.name} a été saisi depuis pour ${monthLabel(month)}\u202f: rien n’a été rétabli.`
+          : undefined;
+    return c.html(<EntryForm month={month} rows={rows} notice={notice} undo={undo} />);
   });
 
   app.post("/saisie", async (c) => {
@@ -209,14 +224,24 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
       };
       let value: number | null = null;
       let deposits: number | null = null;
+      const fail = (field: "value" | "deposits", error: string) => {
+        row.error = error;
+        row.errorField = field;
+      };
       try {
         value = parseCents(row.value);
-        deposits = parseCents(row.deposits);
-        if (value === null) row.error = "Valeur obligatoire";
-        else if (row.opening && value !== null && deposits === null)
-          row.error = "Premier relevé : indique le montant apporté dans Versements, sinon toute la valeur compte comme un gain.";
+        if (value === null) fail("value", "Valeur obligatoire");
       } catch (e) {
-        row.error = (e as Error).message;
+        fail("value", (e as Error).message);
+      }
+      if (!row.error) {
+        try {
+          deposits = parseCents(row.deposits);
+          if (row.opening && deposits === null)
+            fail("deposits", "Premier relevé\u202F: indique le montant apporté dans Versements, sinon toute la valeur compte comme un gain.");
+        } catch (e) {
+          fail("deposits", (e as Error).message);
+        }
       }
       return { row, value, deposits };
     });
@@ -239,8 +264,28 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const month = field(body, "month");
     const account = ledger.account(Number(field(body, "account")));
     if (!isMonth(month) || !account) return c.text("Requête invalide", 400);
+    const statement = ledger.statementsFor(month).get(account.id);
+    if (!statement) return c.redirect(`/saisie?month=${month}`, 303);
     ledger.deleteStatement(month, account.id);
-    return c.redirect(`/saisie?month=${month}&deleted=${account.id}`, 303);
+    const deposits = statement.deposits === null ? "" : String(statement.deposits);
+    return c.redirect(`/saisie?month=${month}&deleted=${account.id}&value=${statement.value}&deposits=${deposits}`, 303);
+  });
+
+  // Annulation d’une suppression : le relevé revient, sauf si un autre a été saisi depuis.
+  app.post("/saisie/restaurer", async (c) => {
+    const ledger = c.var.ledger;
+    const body = await c.req.parseBody();
+    const month = field(body, "month");
+    const account = ledger.account(Number(field(body, "account")));
+    const value = Number(field(body, "value"));
+    const rawDeposits = field(body, "deposits");
+    const deposits = rawDeposits === "" ? null : Number(rawDeposits);
+    if (!isMonth(month) || !account || field(body, "value") === "" || !Number.isSafeInteger(value) || (deposits !== null && !Number.isSafeInteger(deposits))) {
+      return c.text("Requête invalide", 400);
+    }
+    if (ledger.statementsFor(month).has(account.id)) return c.redirect(`/saisie?month=${month}&kept=${account.id}`, 303);
+    ledger.saveStatement({ month, accountId: account.id, value, deposits });
+    return c.redirect(`/saisie?month=${month}&restored=${account.id}`, 303);
   });
 
   // Comptes
@@ -257,7 +302,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const ledger = c.var.ledger;
     const closed = ledger.lastStatement(Number(c.req.query("closed")));
     const notice = closed
-      ? `Compte clôturé : relevé de clôture créé pour ${monthLabel(closed.month)} (valeur 0, retrait de ${eur(-(closed.deposits ?? 0))}).`
+      ? `Compte clôturé : relevé de clôture créé pour ${monthLabel(closed.month)} (valeur 0, retrait de ${eur(-(closed.deposits ?? 0))}).`
       : c.req.query("saved")
         ? "Compte enregistré."
         : undefined;
@@ -305,7 +350,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
       });
       if (closing) return c.redirect(`/comptes?closed=${account.id}`, 303);
     } catch (e) {
-      return c.html(accountsPage(ledger, { error: `${account.name} : ${(e as Error).message}` }), 400);
+      return c.html(accountsPage(ledger, { error: `${account.name} : ${(e as Error).message}` }), 400);
     }
     return c.redirect("/comptes?saved=1", 303);
   });
@@ -336,7 +381,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     updated.baselineMonth = month;
     if (perf !== null) {
       const value = ledger.statementsFor(month).get(account.id)?.value;
-      if (value === undefined) throw new Error("Pas de relevé ce mois-là : impossible de déduire le capital de la performance.");
+      if (value === undefined) throw new Error("Pas de relevé ce mois-là : impossible de déduire le capital de la performance.");
       updated.baselineInvested = investedFromPerformance(value, perf);
       updated.baselinePerf = perf;
     } else if (invested !== null) {
@@ -382,12 +427,15 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const baselines: Baseline[] = [];
     for (const [i, input] of inputs.entries()) {
       try {
+        input.errorField = "perf";
         const perf = parsePercent(input.perf);
         if (perf !== null && perf <= -100) throw new Error("La performance doit être supérieure à -100 %");
+        input.errorField = "invested";
         baselines.push({ perf, invested: perf === null ? parseCents(input.invested) : null });
+        input.errorField = undefined;
       } catch (e) {
         input.error = (e as Error).message;
-        return c.html(preview(c.var.ledger, csv, { inputs, error: `${data.accounts[i]!.name} : ${input.error}` }), 400);
+        return c.html(preview(c.var.ledger, csv, { inputs, error: `${data.accounts[i]!.name} : ${input.error}` }), 400);
       }
     }
     applySheet(c.var.ledger, data, baselines);

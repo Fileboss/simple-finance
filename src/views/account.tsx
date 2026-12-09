@@ -102,7 +102,8 @@ export function AccountPerformance(props: { account: Account; points: Point[]; y
           <section class="card chart-card">
             <h2>Évolution</h2>
             <div class="chart">
-              <canvas id="chart" aria-label={`Valorisation de ${account.name} par mois`} role="img" />
+              <p id="chart-desc" class="sr-only">Les valeurs sont détaillées dans le tableau « Mois par mois » ci-dessous.</p>
+              <canvas id="chart" aria-label={`Valorisation de ${account.name} par mois`} aria-describedby="chart-desc" role="img" />
             </div>
           </section>
 
@@ -137,9 +138,9 @@ export function AccountPerformance(props: { account: Account; points: Point[]; y
               </table>
             </div>
             <p class="hint">
-              Gain de l'année = valeur de fin d'année − valeur de fin de l'année précédente − versements de l'année, janvier
+              Gain de l’année = valeur de fin d’année − valeur de fin de l’année précédente − versements de l’année, janvier
               compris. Le rendement chaîne les rendements mensuels. Un seul mois inconnu (relevé manquant ou versements
-              inconnus) rend l'année indisponible.
+              inconnus) rend l’année indisponible.
             </p>
           </section>
 

@@ -10,7 +10,7 @@ export function parseCents(input: string): number | null {
   if (s === "") return null;
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
   const m = /^([+-]?)(\d+)(?:\.(\d{1,2}))?$/.exec(s);
-  if (!m) throw new Error(`Montant invalide : « ${input.trim()} »`);
+  if (!m) throw new Error(`Montant invalide : « ${input.trim()} »`);
   const cents = Number(m[2]) * 100 + Number((m[3] ?? "").padEnd(2, "0"));
   return m[1] === "-" && cents !== 0 ? -cents : cents;
 }
@@ -19,7 +19,7 @@ export function parseCents(input: string): number | null {
 export function parsePercent(input: string): number | null {
   const s = input.replace(/[\s  %+]/g, "").replace(/−/g, "-").replace(",", ".");
   if (s === "") return null;
-  if (!/^-?\d+(\.\d+)?$/.test(s)) throw new Error(`Pourcentage invalide : « ${input.trim()} »`);
+  if (!/^-?\d+(\.\d+)?$/.test(s)) throw new Error(`Pourcentage invalide : « ${input.trim()} »`);
   return Number(s);
 }
 

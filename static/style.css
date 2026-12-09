@@ -79,6 +79,13 @@ h2 { font-size: 1.3rem; margin-bottom: 1.1rem; }
 .muted, .hint { color: var(--muted); }
 .hint { font-size: 0.88rem; margin: 1.1rem 0 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a, button, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: rgba(111, 128, 105, 0.15); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Lien d’évitement : hors de l’écran, il apparaît au focus clavier. */
+.skip { position: absolute; left: 16px; top: -100px; z-index: 20; padding: 0.5rem 1rem; border-radius: 999px; background: var(--accent-strong); color: var(--accent-ink); text-decoration: none; }
+.skip:focus-visible { top: 0.5rem; }
+main:focus { outline: none; }
 
 /* Barre du haut */
 .topbar {
@@ -154,7 +161,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.75rem 16px 4rem; }
 .chart { position: relative; height: 340px; }
 
 /* Tableaux */
-.table-wrap { overflow-x: auto; margin: 0 calc(var(--card-pad) * -1); padding-right: var(--card-pad); }
+.table-wrap { position: relative; overflow-x: auto; margin: 0 calc(var(--card-pad) * -1); padding-right: var(--card-pad); }
 /* Barre ajoutée par tables.js, sous les seules colonnes qui défilent. Toujours visible
    (pas de barre flottante) pour montrer ce qui défile. */
 .table-wrap.has-hscroll { scrollbar-width: none; }
@@ -214,9 +221,14 @@ input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="r
   border-bottom: 1px solid var(--border-strong);
   border-radius: 0;
   background: transparent;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="radio"]):focus { outline: none; border-bottom-color: var(--accent); }
+/* Focus des champs : soulignement de 2 px (le filet + une ombre) plutôt que le contour global. */
+input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="radio"]):focus { outline: none; }
+input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="radio"]):focus-visible {
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
+}
 textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
@@ -226,7 +238,8 @@ textarea {
   font-family: ui-monospace, monospace;
   font-size: 0.85rem;
 }
-textarea:focus { outline: none; border-color: var(--accent); }
+textarea:focus { outline: none; }
+textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 input[type="checkbox"] { accent-color: var(--accent-strong); width: 18px; height: 18px; margin: 0; }
 input[type="color"] { width: 2.4rem; height: 2.4rem; padding: 3px; border: 1px solid var(--border-strong); border-radius: 50%; background: transparent; cursor: pointer; }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
@@ -269,7 +282,7 @@ button.link-danger:hover { background: none; text-decoration: underline; }
 .entry-table thead th { font-size: 0.82rem; color: var(--muted); font-weight: 400; }
 .entry-table tbody th { font-weight: 400; white-space: nowrap; }
 .entry-table input { width: 100%; max-width: 11rem; text-align: right; font-variant-numeric: tabular-nums; }
-.entry-table tr.invalid input { border-bottom-color: var(--neg); }
+.entry-table input[aria-invalid="true"] { border-bottom-color: var(--neg); }
 .field-hint { display: block; color: var(--warn-ink); font-size: 0.8rem; font-weight: 400; white-space: normal; }
 .field-error { white-space: normal; display: block; color: var(--neg); font-size: 0.8rem; font-weight: 400; }
 .entry-table td.muted { font-variant-numeric: tabular-nums; font-size: 0.88rem; }
@@ -299,6 +312,9 @@ summary { cursor: pointer; color: var(--muted); margin-bottom: 0.5rem; }
 .notice { padding: 0.75rem 1.1rem; border-radius: 14px; margin: 0 0 1.5rem; background: var(--ok-bg); color: var(--pos); }
 .notice.error { background: var(--err-bg); color: var(--neg); }
 .notice.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.notice .undo { display: inline; margin-left: 0.5rem; }
+button.link { min-height: 0; padding: 0.2rem 0.3rem; background: none; border: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+button.link:hover { background: none; color: var(--ink); }
 
 .empty { text-align: center; padding: 4rem 1.5rem; }
 .empty p { color: var(--muted); font-family: var(--serif); font-size: 1.15rem; }

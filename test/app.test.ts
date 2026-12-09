@@ -29,7 +29,7 @@ test("import : aperçu, refus si illisible, capital de départ, tableau de bord"
 
   const bad = await post("/import", { csv: SAMPLE, perf_1: "abc" });
   expect(bad.status).toBe(400);
-  expect(await bad.text()).toContain("Actions : Pourcentage invalide");
+  expect(await bad.text()).toContain("Actions\u202f: Pourcentage invalide");
   expect(ledger.accounts()).toEqual([]);
 
   // Actions vaut 530,00 € en février (dernier mois importé) : +6 % → 500,00 € investis.
@@ -55,7 +55,12 @@ test("saisie : montant invalide, valeur vide, correction, suppression", async ()
   const field = (value: string, deposits = "0") => ({ month: "2026-02", [`value_${epargne.id}`]: value, [`deposits_${epargne.id}`]: deposits });
   const invalid = await post("/saisie", field("abc"));
   expect(invalid.status).toBe(400);
-  expect(await invalid.text()).toContain("Montant invalide");
+  const invalidHtml = await invalid.text();
+  expect(invalidHtml).toContain('data-unsaved="dirty"');
+  expect(invalidHtml).toContain("Montant invalide");
+  // Le champ fautif est marqué, relié au message et focalisé ; l'autre champ ne l'est pas.
+  expect(invalidHtml).toMatch(new RegExp(`name="value_${epargne.id}"[^>]*aria-invalid="true" aria-describedby="erreur-${epargne.id}" autofocus`));
+  expect(invalidHtml).not.toMatch(new RegExp(`name="deposits_${epargne.id}"[^>]*aria-invalid`));
   const empty = await post("/saisie", { ...field(""), month: "2026-01" });
   expect(await empty.text()).toContain("Valeur obligatoire");
   expect(ledger.statementsFor("2026-01").get(epargne.id)?.value).toBe(100000);
@@ -66,7 +71,18 @@ test("saisie : montant invalide, valeur vide, correction, suppression", async ()
   expect(await text("/saisie?month=2026-02")).toContain('formaction="/saisie/supprimer"');
   const res = await post("/saisie/supprimer", { month: "2026-02", account: String(epargne.id) });
   expect(ledger.statementsFor("2026-02").size).toBe(0);
-  expect(await text(res.headers.get("location")!)).toContain("Relevé de Epargne supprimé pour février 2026");
+  const page = await text(res.headers.get("location")!);
+  expect(page).toContain("Relevé de Epargne supprimé pour février 2026");
+  expect(page).toContain('action="/saisie/restaurer"');
+
+  // Annuler la suppression rétablit le relevé tel quel.
+  const undo = await post("/saisie/restaurer", { month: "2026-02", account: String(epargne.id), value: "106000", deposits: "5000" });
+  expect(await text(undo.headers.get("location")!)).toContain("Relevé de Epargne rétabli");
+  expect(ledger.statementsFor("2026-02").get(epargne.id)).toEqual({ month: "2026-02", accountId: epargne.id, value: 106000, deposits: 5000 });
+  // Un relevé saisi entre-temps n'est pas écrasé.
+  const kept = await post("/saisie/restaurer", { month: "2026-02", account: String(epargne.id), value: "1", deposits: "" });
+  expect(ledger.statementsFor("2026-02").get(epargne.id)?.value).toBe(106000);
+  expect(await text(kept.headers.get("location")!)).toContain("rien n’a été rétabli");
 });
 
 test("compte ouvert en cours de suivi : versements du premier mois obligatoires", async () => {

@@ -17,12 +17,26 @@ export interface EntryRow {
   value: string;
   deposits: string;
   error?: string;
+  /** Champ concerné par l’erreur : il est marqué invalide et relié au message. */
+  errorField?: "value" | "deposits";
 }
 
-export function EntryForm(props: { month: string; rows: EntryRow[]; error?: string; notice?: string }) {
+/** Attributs d’un champ fautif : marqué invalide, relié au message, et focalisé s’il est le premier. */
+const invalid = (bad: boolean, errorId: string, first: boolean) =>
+  bad ? { "aria-invalid": "true" as const, "aria-describedby": errorId, autofocus: first } : {};
+
+/** Relevé qui vient d’être supprimé, que la notice propose de rétablir. */
+export interface Undo {
+  accountId: number;
+  value: number;
+  deposits: number | null;
+}
+
+export function EntryForm(props: { month: string; rows: EntryRow[]; error?: string; notice?: string; undo?: Undo }) {
   const { month, rows } = props;
+  const firstError = rows.find((r) => r.error);
   return (
-    <Layout title="Saisie" path="/saisie">
+    <Layout title="Saisie" path="/saisie" scripts={<script src="/static/unsaved.js" defer />}>
       <div class="page-head">
         <div>
           <h1>Saisie · {monthLabel(month)}</h1>
@@ -38,7 +52,22 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
         </form>
       </div>
       {props.error && <Notice kind="error">{props.error}</Notice>}
-      {props.notice && <Notice>{props.notice}</Notice>}
+      {props.notice && (
+        <Notice>
+          {props.notice}
+          {props.undo && (
+            <form method="post" action="/saisie/restaurer" class="undo">
+              <input type="hidden" name="month" value={month} />
+              <input type="hidden" name="account" value={String(props.undo.accountId)} />
+              <input type="hidden" name="value" value={String(props.undo.value)} />
+              <input type="hidden" name="deposits" value={props.undo.deposits === null ? "" : String(props.undo.deposits)} />
+              <button type="submit" class="link">
+                Annuler
+              </button>
+            </form>
+          )}
+        </Notice>
+      )}
       {rows.length === 0 ? (
         <section class="empty">
           <p>
@@ -46,7 +75,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
           </p>
         </section>
       ) : (
-        <form method="post" action="/saisie" class="card entry">
+        <form method="post" action="/saisie" class="card entry" data-unsaved={props.error ? "dirty" : ""}>
           <input type="hidden" name="month" value={month} />
           <table class="entry-table">
             <thead>
@@ -65,9 +94,13 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                     <Dot color={r.account.color} />
                     {r.account.name}
                     {r.opening && !r.error && (
-                      <span class="field-hint">Premier relevé : versements = montant apporté ce mois-ci</span>
+                      <span class="field-hint">Premier relevé : versements = montant apporté ce mois-ci</span>
                     )}
-                    {r.error && <span class="field-error">{r.error}</span>}
+                    {r.error && (
+                      <span class="field-error" id={`erreur-${r.account.id}`}>
+                        {r.error}
+                      </span>
+                    )}
                   </th>
                   <td>
                     <input
@@ -77,6 +110,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                       autocomplete="off"
                       required
                       aria-label={`Valeur ${r.account.name}`}
+                      {...invalid(r.errorField === "value", `erreur-${r.account.id}`, r === firstError)}
                     />
                   </td>
                   <td>
@@ -88,6 +122,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                       placeholder={r.opening ? "montant apporté" : "inconnu"}
                       required={r.opening}
                       aria-label={`Versements ${r.account.name}`}
+                      {...invalid(r.errorField === "deposits", `erreur-${r.account.id}`, r === firstError)}
                     />
                   </td>
                   <td class="hide-sm muted">
@@ -120,7 +155,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
             </tbody>
           </table>
           <p class="hint">
-            La valeur est obligatoire pour chaque compte. Laisser les versements vides les marque comme inconnus : le gain
+            La valeur est obligatoire pour chaque compte. Laisser les versements vides les marque comme inconnus : le gain
             et le rendement du mois ne seront pas calculés. Un retrait se saisit en négatif.
           </p>
           <p class="actions">
@@ -145,8 +180,8 @@ export function AccountsPage(props: {
         <div>
           <h1>Comptes</h1>
           <p class="muted">
-            Le capital investi de départ se déduit de la performance affichée par l'appli du compte : capital = valeur ÷ (1 +
-            performance). Les versements saisis ensuite s'y ajoutent.
+            Le capital investi de départ se déduit de la performance affichée par l’appli du compte : capital = valeur ÷ (1 +
+            performance). Les versements saisis ensuite s’y ajoutent.
           </p>
         </div>
       </div>
@@ -169,7 +204,7 @@ export function AccountsPage(props: {
               </div>
               {!a.closed && props.lasts.get(a.id)?.value ? (
                 <p class="hint">
-                  Cocher « Clôturé » crée le relevé de clôture de {monthLabel(addMonths(props.lasts.get(a.id)!.month, 1))} : valeur
+                  Cocher « Clôturé » crée le relevé de clôture de {monthLabel(addMonths(props.lasts.get(a.id)!.month, 1))} : valeur
                   0, retrait de {eur(props.lasts.get(a.id)!.value)}.
                 </p>
               ) : null}
@@ -181,13 +216,13 @@ export function AccountsPage(props: {
                     <input type="month" name="baseline_month" value={a.baselineMonth ?? ""} {...MONTH_FALLBACK} />
                   </label>
                   {/* Le « ou » ne porte que sur ces deux champs : ils sont regroupés à part du mois. */}
-                  <div class="either" role="group" aria-label="Au choix : performance affichée ou capital investi">
+                  <div class="either" role="group" aria-label="Au choix : performance affichée ou capital investi">
                     <span class="either-title">Au choix</span>
                     <div class="either-fields">
                       <label>
                         Performance affichée
                         <span class="suffix" data-suffix="%">
-                          <input name="baseline_perf" inputmode="decimal" placeholder="ex. 15" value={a.baselinePerf === null ? "" : String(a.baselinePerf).replace(".", ",")} />
+                          <input name="baseline_perf" inputmode="decimal" placeholder="ex. 15…" value={a.baselinePerf === null ? "" : String(a.baselinePerf).replace(".", ",")} />
                         </span>
                       </label>
                       <span class="or">ou</span>
@@ -197,7 +232,7 @@ export function AccountsPage(props: {
                           <input
                             name="baseline_invested"
                             inputmode="decimal"
-                            placeholder="ex. 2000,00"
+                            placeholder="ex. 2 000,00…"
                             value={a.baselinePerf === null && a.baselineInvested !== null ? centsToInput(a.baselineInvested) : ""}
                           />
                         </span>
@@ -212,7 +247,7 @@ export function AccountsPage(props: {
                       {baseValue !== undefined && <> (valeur {eur(baseValue)}, plus-value {signedEur(baseValue - a.baselineInvested)})</>}.
                     </>
                   ) : (
-                    "Non renseigné : la plus-value totale du compte n'est pas calculée."
+                    "Non renseigné : la plus-value totale du compte n’est pas calculée."
                   )}
                 </p>
               </fieldset>
@@ -245,7 +280,7 @@ export function ImportForm(props: { error?: string }) {
         <div>
           <h1>Import du Sheet</h1>
           <p class="muted">
-            Dans Google Sheets : Fichier › Télécharger › Valeurs séparées par des virgules (.csv). Le fichier attendu a une
+            Dans Google Sheets : Fichier › Télécharger › Valeurs séparées par des virgules (.csv). Le fichier attendu a une
             ligne par compte, une colonne par mois, puis la ligne « Total ».
           </p>
         </div>
@@ -276,6 +311,7 @@ export interface ImportInput {
   perf: string;
   invested: string;
   error?: string;
+  errorField?: "perf" | "invested";
 }
 
 export function ImportPreview(props: {
@@ -310,17 +346,17 @@ export function ImportPreview(props: {
       </div>
       {props.error && <Notice kind="error">{props.error}</Notice>}
       {checks.length === 0 ? (
-        <Notice kind="warn">Pas de ligne « Total » dans le fichier : rien à contrôler.</Notice>
+        <Notice kind="warn">Pas de ligne « Total » dans le fichier : rien à contrôler.</Notice>
       ) : failed.length === 0 ? (
         <Notice>
-          Contrôle réussi : les {checks.length} totaux et variations recalculés retombent exactement sur ceux du Sheet.
+          Contrôle réussi : les {checks.length} totaux et variations recalculés retombent exactement sur ceux du Sheet.
         </Notice>
       ) : (
         <Notice kind="error">
-          {failed.length} écart(s) avec le Sheet :{" "}
+          {failed.length} écart(s) avec le Sheet :{" "}
           {failed
-            .map((c) => `${c.label} ${monthLabel(c.month)} : Sheet ${eur(c.expected)}, recalculé ${c.actual === null ? "—" : eur(c.actual)}`)
-            .join(" ; ")}
+            .map((c) => `${c.label} ${monthLabel(c.month)} : Sheet ${eur(c.expected)}, recalculé ${c.actual === null ? "—" : eur(c.actual)}`)
+            .join(" ; ")}
         </Notice>
       )}
       <section class="card">
@@ -365,7 +401,7 @@ export function ImportPreview(props: {
         <section class="card">
           <h2>Capital investi de départ (facultatif)</h2>
           <p class="hint" style="margin-top:0">
-            Indique la performance totale affichée par l'appli de chaque compte : le capital investi est déduit de la
+            Indique la performance totale affichée par l’appli de chaque compte : le capital investi est déduit de la
             dernière valeur importée (capital = valeur ÷ (1 + performance)). Tu peux aussi saisir directement le montant
             investi, ou laisser vide et le renseigner plus tard sur la page Comptes.
           </p>
@@ -386,17 +422,21 @@ export function ImportPreview(props: {
                   <tr class={input.error ? "invalid" : undefined}>
                     <th scope="row">
                       {a.name}
-                      {input.error && <span class="field-error">{input.error}</span>}
+                      {input.error && (
+                        <span class="field-error" id={`erreur-${i}`}>
+                          {input.error}
+                        </span>
+                      )}
                     </th>
                     <td class="hide-sm muted">{last ? `${eur(last.value)} · ${monthLabel(last.month)}` : <Na />}</td>
                     <td>
                       <span class="suffix" data-suffix="%">
-                        <input name={`perf_${i}`} value={input.perf} inputmode="decimal" autocomplete="off" placeholder="ex. 15" aria-label={`Performance ${a.name}`} disabled={!last} />
+                        <input name={`perf_${i}`} value={input.perf} inputmode="decimal" autocomplete="off" placeholder="ex. 15…" aria-label={`Performance ${a.name}`} disabled={!last} {...invalid(input.errorField === "perf", `erreur-${i}`, true)} />
                       </span>
                     </td>
                     <td>
                       <span class="suffix" data-suffix="€">
-                        <input name={`invested_${i}`} value={input.invested} inputmode="decimal" autocomplete="off" placeholder="ex. 2000,00" aria-label={`Capital investi ${a.name}`} disabled={!last} />
+                        <input name={`invested_${i}`} value={input.invested} inputmode="decimal" autocomplete="off" placeholder="ex. 2 000,00…" aria-label={`Capital investi ${a.name}`} disabled={!last} {...invalid(input.errorField === "invested", `erreur-${i}`, true)} />
                       </span>
                     </td>
                   </tr>

@@ -10,8 +10,8 @@ export function EmptyDashboard(props: { notice?: string }) {
     <Layout title="Tableau de bord" path="/">
       {props.notice && <Notice>{props.notice}</Notice>}
       <section class="empty">
-        <h1>Aucun relevé pour l'instant</h1>
-        <p>Commence par reprendre l'historique du Sheet, ou saisis directement un premier mois.</p>
+        <h1>Aucun relevé pour l’instant</h1>
+        <p>Commence par reprendre l’historique du Sheet, ou saisis directement un premier mois.</p>
         <p class="actions">
           <a class="button" href="/import">
             Importer le CSV du Sheet
@@ -99,7 +99,7 @@ export function Dashboard(props: { accounts: Account[]; data: Computed; month: s
           sub={
             missing.length > 0 ? (
               <span class="warn-text">
-                incomplet : <a href={`/saisie?month=${month}`}>{missing.map((a) => a.name).join(", ")}</a> sans relevé
+                incomplet : <a href={`/saisie?month=${month}`}>{missing.map((a) => a.name).join(", ")}</a> sans relevé
               </span>
             ) : (
               t.invested === null && (
@@ -128,7 +128,8 @@ export function Dashboard(props: { accounts: Account[]; data: Computed; month: s
       <section class="card chart-card">
         <h2>Évolution {year}</h2>
         <div class="chart">
-          <canvas id="chart" aria-label="Valorisation par compte et par mois" role="img" />
+          <p id="chart-desc" class="sr-only">Les valeurs sont détaillées dans le tableau « Valorisation par mois » ci-dessous.</p>
+          <canvas id="chart" aria-label="Valorisation par compte et par mois" aria-describedby="chart-desc" role="img" />
         </div>
       </section>
 
@@ -232,7 +233,7 @@ export function Dashboard(props: { accounts: Account[]; data: Computed; month: s
         <p class="hint">
           « Variation » compare les valeurs brutes. « Gain » retire les versements du mois, et « Rendement » est pondéré par
           le temps (rendements mensuels chaînés). Un tiret signale un chiffre non disponible, par exemple parce que les
-          versements du mois sont inconnus. Le nom d'un compte mène à sa performance.
+          versements du mois sont inconnus. Le nom d’un compte mène à sa performance.
         </p>
       </section>
     </Layout>
@@ -244,7 +245,7 @@ export function AccountValue(props: { p: Point }) {
   const { p } = props;
   if (p.state === "missing")
     return (
-      <a class="missing" href={`/saisie?month=${p.month}`} title="Relevé manquant : valeur inconnue">
+      <a class="missing" href={`/saisie?month=${p.month}`} title="Relevé manquant : valeur inconnue">
         manquant
       </a>
     );
@@ -256,7 +257,7 @@ function TotalValue(props: { p: Point }) {
   const { p } = props;
   if (!p.incomplete) return <>{eur(p.value!)}</>;
   return (
-    <span class="incomplete" title="Total incomplet : au moins un compte n'a pas de relevé ce mois-ci">
+    <span class="incomplete" title="Total incomplet : au moins un compte n’a pas de relevé ce mois-ci">
       {eur(p.value!)}*
     </span>
   );

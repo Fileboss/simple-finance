@@ -23,10 +23,15 @@ export function Layout(props: { title: string; path: string; children: Child; sc
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{props.title} · Finances</title>
+          <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
+          <meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)" />
           <link rel="icon" href="/static/favicon.svg" />
           <link rel="stylesheet" href="/static/style.css" />
         </head>
         <body>
+          <a class="skip" href="#contenu">
+            Aller au contenu
+          </a>
           <header class="topbar">
             <a class="brand" href="/">
               <img src="/static/favicon.svg" alt="" width="22" height="22" />
@@ -54,7 +59,9 @@ export function Layout(props: { title: string; path: string; children: Child; sc
               </div>
             )}
           </header>
-          <main>{props.children}</main>
+          <main id="contenu" tabindex={-1}>
+            {props.children}
+          </main>
           <script src="/static/tables.js" defer />
           {props.scripts}
         </body>
@@ -65,13 +72,15 @@ export function Layout(props: { title: string; path: string; children: Child; sc
 
 const tone = (x: number) => (x > 0 ? "pos" : x < 0 ? "neg" : undefined);
 
+// Le title sert à la souris ; l’explication est aussi lue par les lecteurs d’écran.
 export const Na = (props: { why?: string }) => (
   <span class="na" title={props.why ?? "Non disponible"}>
-    —
+    <span aria-hidden="true">—</span>
+    <span class="sr-only">{props.why ?? "Non disponible"}</span>
   </span>
 );
 
-const UNKNOWN_DEPOSITS = "Non disponible : versements du mois inconnus";
+const UNKNOWN_DEPOSITS = "Non disponible : versements du mois inconnus";
 
 export function Amount(props: { cents: number | null; signed?: boolean; why?: string }) {
   if (props.cents === null) return <Na why={props.why} />;
@@ -112,7 +121,7 @@ export function Split(props: { invested: number | null; gained: number | null; p
 export const Dot = (props: { color: string }) => <span class="dot" style={`background:${props.color}`} />;
 
 export const Notice = (props: { kind?: "ok" | "error" | "warn"; children: Child }) => (
-  <p class={`notice ${props.kind ?? "ok"}`} role={props.kind === "error" ? "alert" : "status"}>
+  <div class={`notice ${props.kind ?? "ok"}`} role={props.kind === "error" ? "alert" : "status"}>
     {props.children}
-  </p>
+  </div>
 );
