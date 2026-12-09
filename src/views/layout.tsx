@@ -80,7 +80,7 @@ export const Na = (props: { why?: string }) => (
   </span>
 );
 
-const UNKNOWN_DEPOSITS = "Non disponible : versements du mois inconnus";
+const UNKNOWN_DEPOSITS = "Non disponible : versements du mois inconnus";
 
 export function Amount(props: { cents: number | null; signed?: boolean; why?: string }) {
   if (props.cents === null) return <Na why={props.why} />;

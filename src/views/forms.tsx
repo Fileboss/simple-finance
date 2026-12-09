@@ -94,7 +94,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                     <Dot color={r.account.color} />
                     {r.account.name}
                     {r.opening && !r.error && (
-                      <span class="field-hint">Premier relevé : versements = montant apporté ce mois-ci</span>
+                      <span class="field-hint">Premier relevé : versements = montant apporté ce mois-ci</span>
                     )}
                     {r.error && (
                       <span class="field-error" id={`erreur-${r.account.id}`}>
@@ -155,7 +155,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
             </tbody>
           </table>
           <p class="hint">
-            La valeur est obligatoire pour chaque compte. Laisser les versements vides les marque comme inconnus : le gain
+            La valeur est obligatoire pour chaque compte. Laisser les versements vides les marque comme inconnus : le gain
             et le rendement du mois ne seront pas calculés. Un retrait se saisit en négatif.
           </p>
           <p class="actions">
@@ -180,8 +180,8 @@ export function AccountsPage(props: {
         <div>
           <h1>Comptes</h1>
           <p class="muted">
-            Le capital investi de départ se déduit de la performance affichée par l'appli du compte : capital = valeur ÷ (1 +
-            performance). Les versements saisis ensuite s'y ajoutent.
+            Le capital investi de départ se déduit de la performance affichée par l’appli du compte : capital = valeur ÷ (1 +
+            performance). Les versements saisis ensuite s’y ajoutent.
           </p>
         </div>
       </div>
@@ -204,7 +204,7 @@ export function AccountsPage(props: {
               </div>
               {!a.closed && props.lasts.get(a.id)?.value ? (
                 <p class="hint">
-                  Cocher « Clôturé » crée le relevé de clôture de {monthLabel(addMonths(props.lasts.get(a.id)!.month, 1))} : valeur
+                  Cocher « Clôturé » crée le relevé de clôture de {monthLabel(addMonths(props.lasts.get(a.id)!.month, 1))} : valeur
                   0, retrait de {eur(props.lasts.get(a.id)!.value)}.
                 </p>
               ) : null}
@@ -216,7 +216,7 @@ export function AccountsPage(props: {
                     <input type="month" name="baseline_month" value={a.baselineMonth ?? ""} {...MONTH_FALLBACK} />
                   </label>
                   {/* Le « ou » ne porte que sur ces deux champs : ils sont regroupés à part du mois. */}
-                  <div class="either" role="group" aria-label="Au choix : performance affichée ou capital investi">
+                  <div class="either" role="group" aria-label="Au choix : performance affichée ou capital investi">
                     <span class="either-title">Au choix</span>
                     <div class="either-fields">
                       <label>
@@ -247,7 +247,7 @@ export function AccountsPage(props: {
                       {baseValue !== undefined && <> (valeur {eur(baseValue)}, plus-value {signedEur(baseValue - a.baselineInvested)})</>}.
                     </>
                   ) : (
-                    "Non renseigné : la plus-value totale du compte n'est pas calculée."
+                    "Non renseigné : la plus-value totale du compte n’est pas calculée."
                   )}
                 </p>
               </fieldset>
@@ -280,7 +280,7 @@ export function ImportForm(props: { error?: string }) {
         <div>
           <h1>Import du Sheet</h1>
           <p class="muted">
-            Dans Google Sheets : Fichier › Télécharger › Valeurs séparées par des virgules (.csv). Le fichier attendu a une
+            Dans Google Sheets : Fichier › Télécharger › Valeurs séparées par des virgules (.csv). Le fichier attendu a une
             ligne par compte, une colonne par mois, puis la ligne « Total ».
           </p>
         </div>
@@ -346,17 +346,17 @@ export function ImportPreview(props: {
       </div>
       {props.error && <Notice kind="error">{props.error}</Notice>}
       {checks.length === 0 ? (
-        <Notice kind="warn">Pas de ligne « Total » dans le fichier : rien à contrôler.</Notice>
+        <Notice kind="warn">Pas de ligne « Total » dans le fichier : rien à contrôler.</Notice>
       ) : failed.length === 0 ? (
         <Notice>
-          Contrôle réussi : les {checks.length} totaux et variations recalculés retombent exactement sur ceux du Sheet.
+          Contrôle réussi : les {checks.length} totaux et variations recalculés retombent exactement sur ceux du Sheet.
         </Notice>
       ) : (
         <Notice kind="error">
           {failed.length} écart(s) avec le Sheet :{" "}
           {failed
-            .map((c) => `${c.label} ${monthLabel(c.month)} : Sheet ${eur(c.expected)}, recalculé ${c.actual === null ? "—" : eur(c.actual)}`)
-            .join(" ; ")}
+            .map((c) => `${c.label} ${monthLabel(c.month)} : Sheet ${eur(c.expected)}, recalculé ${c.actual === null ? "—" : eur(c.actual)}`)
+            .join(" ; ")}
         </Notice>
       )}
       <section class="card">
@@ -401,7 +401,7 @@ export function ImportPreview(props: {
         <section class="card">
           <h2>Capital investi de départ (facultatif)</h2>
           <p class="hint" style="margin-top:0">
-            Indique la performance totale affichée par l'appli de chaque compte : le capital investi est déduit de la
+            Indique la performance totale affichée par l’appli de chaque compte : le capital investi est déduit de la
             dernière valeur importée (capital = valeur ÷ (1 + performance)). Tu peux aussi saisir directement le montant
             investi, ou laisser vide et le renseigner plus tard sur la page Comptes.
           </p>

@@ -27,7 +27,7 @@ export function PasswordForm(props: { name: string; required: boolean; error?: s
     <Layout title="Mot de passe" path="/mot-de-passe">
       <form method="post" action="/mot-de-passe" class="card auth">
         <h1>{props.required ? "Choisis ton mot de passe" : "Changer le mot de passe"}</h1>
-        {props.required && <p class="muted">Ce mot de passe est temporaire : remplace-le pour accéder à tes données.</p>}
+        {props.required && <p class="muted">Ce mot de passe est temporaire : remplace-le pour accéder à tes données.</p>}
         {props.error && <Notice kind="error">{props.error}</Notice>}
         {/* Pour les gestionnaires de mots de passe. */}
         <input type="text" name="username" value={props.name} autocomplete="username" hidden />

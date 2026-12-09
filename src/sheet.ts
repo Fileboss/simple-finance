@@ -64,7 +64,7 @@ const normalize = (s: string) =>
 export function parseSheet(text: string): SheetData {
   const rows = parseCsv(text);
   const h = rows.findIndex((r) => r.slice(1).some((c) => parseMonthLabel(c) !== null));
-  if (h < 0) throw new Error("Aucune ligne d'en-tête avec des mois (ex. « décembre 2025 ») n'a été trouvée.");
+  if (h < 0) throw new Error("Aucune ligne d’en-tête avec des mois (ex. « décembre 2025 ») n’a été trouvée.");
   const cols = rows[h]!.flatMap((c, j) => {
     const month = j > 0 ? parseMonthLabel(c) : null;
     return month ? [{ j, month }] : [];
@@ -83,7 +83,7 @@ export function parseSheet(text: string): SheetData {
       try {
         return parseCents(row[j] ?? "");
       } catch (e) {
-        throw new Error(`Ligne ${h + r + 2} (« ${label} »), ${monthLabel(month)} : ${(e as Error).message}`);
+        throw new Error(`Ligne ${h + r + 2} (« ${label} »), ${monthLabel(month)} : ${(e as Error).message}`);
       }
     });
     if (total === null) {

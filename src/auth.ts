@@ -53,7 +53,7 @@ export async function provisionPasswords(store: Store, log: (line: string) => vo
     if (user.passwordHash !== null) continue;
     const password = generatePassword();
     const hash = await hashPassword(password);
-    log(`Compte « ${user.name} » : mot de passe temporaire ${password} (à changer à la première connexion)`);
+    log(`Compte « ${user.name} » : mot de passe temporaire ${password} (à changer à la première connexion)`);
     store.setPassword(user.id, hash, true);
   }
 }

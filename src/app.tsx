@@ -123,7 +123,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const invalid = passwordError(password);
     if (invalid) return refuse(invalid);
     if (password !== secret(body, "confirm")) return refuse("La confirmation ne correspond pas au nouveau mot de passe.");
-    if (password === current) return refuse("Le nouveau mot de passe doit être différent de l'ancien.");
+    if (password === current) return refuse("Le nouveau mot de passe doit être différent de l’ancien.");
     // Révoque toutes les sessions du compte, celle-ci comprise : on en ouvre une nouvelle.
     store.setPassword(user.id, await hashPassword(password), false);
     startSession(c, user.id);
@@ -298,7 +298,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const ledger = c.var.ledger;
     const closed = ledger.lastStatement(Number(c.req.query("closed")));
     const notice = closed
-      ? `Compte clôturé : relevé de clôture créé pour ${monthLabel(closed.month)} (valeur 0, retrait de ${eur(-(closed.deposits ?? 0))}).`
+      ? `Compte clôturé : relevé de clôture créé pour ${monthLabel(closed.month)} (valeur 0, retrait de ${eur(-(closed.deposits ?? 0))}).`
       : c.req.query("saved")
         ? "Compte enregistré."
         : undefined;
@@ -346,7 +346,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
       });
       if (closing) return c.redirect(`/comptes?closed=${account.id}`, 303);
     } catch (e) {
-      return c.html(accountsPage(ledger, { error: `${account.name} : ${(e as Error).message}` }), 400);
+      return c.html(accountsPage(ledger, { error: `${account.name} : ${(e as Error).message}` }), 400);
     }
     return c.redirect("/comptes?saved=1", 303);
   });
@@ -377,7 +377,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     updated.baselineMonth = month;
     if (perf !== null) {
       const value = ledger.statementsFor(month).get(account.id)?.value;
-      if (value === undefined) throw new Error("Pas de relevé ce mois-là : impossible de déduire le capital de la performance.");
+      if (value === undefined) throw new Error("Pas de relevé ce mois-là : impossible de déduire le capital de la performance.");
       updated.baselineInvested = investedFromPerformance(value, perf);
       updated.baselinePerf = perf;
     } else if (invested !== null) {
@@ -431,7 +431,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
         input.errorField = undefined;
       } catch (e) {
         input.error = (e as Error).message;
-        return c.html(preview(c.var.ledger, csv, { inputs, error: `${data.accounts[i]!.name} : ${input.error}` }), 400);
+        return c.html(preview(c.var.ledger, csv, { inputs, error: `${data.accounts[i]!.name} : ${input.error}` }), 400);
       }
     }
     applySheet(c.var.ledger, data, baselines);

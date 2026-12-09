@@ -58,15 +58,15 @@
         legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } },
         tooltip: {
           callbacks: {
-            label: (ctx) => (ctx.parsed.y === null ? null : ` ${ctx.dataset.label} : ${eur.format(ctx.parsed.y)}`),
+            label: (ctx) => (ctx.parsed.y === null ? null : ` ${ctx.dataset.label} : ${eur.format(ctx.parsed.y)}`),
             footer: (items) => {
               // Total fourni par le serveur quand les barres ne s'additionnent pas (perte empilée).
               if (data.totals) {
                 const t = data.totals[items[0]?.dataIndex];
-                return t == null ? "" : `Valeur : ${eur.format(t)}`;
+                return t == null ? "" : `Valeur : ${eur.format(t)}`;
               }
               const bars = items.filter((i) => i.dataset.type === "bar");
-              return bars.length ? `Total : ${eur.format(bars.reduce((s, i) => s + (i.parsed.y ?? 0), 0))}` : "";
+              return bars.length ? `Total : ${eur.format(bars.reduce((s, i) => s + (i.parsed.y ?? 0), 0))}` : "";
             },
           },
         },

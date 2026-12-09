@@ -29,7 +29,7 @@ test("import : aperçu, refus si illisible, capital de départ, tableau de bord"
 
   const bad = await post("/import", { csv: SAMPLE, perf_1: "abc" });
   expect(bad.status).toBe(400);
-  expect(await bad.text()).toContain("Actions : Pourcentage invalide");
+  expect(await bad.text()).toContain("Actions\u202f: Pourcentage invalide");
   expect(ledger.accounts()).toEqual([]);
 
   // Actions vaut 530,00 € en février (dernier mois importé) : +6 % → 500,00 € investis.
