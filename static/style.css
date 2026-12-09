@@ -214,9 +214,14 @@ input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="r
   border-bottom: 1px solid var(--border-strong);
   border-radius: 0;
   background: transparent;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="radio"]):focus { outline: none; border-bottom-color: var(--accent); }
+/* Focus des champs : soulignement de 2 px (le filet + une ombre) plutôt que le contour global. */
+input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="radio"]):focus { outline: none; }
+input:not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="radio"]):focus-visible {
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
+}
 textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
@@ -226,7 +231,8 @@ textarea {
   font-family: ui-monospace, monospace;
   font-size: 0.85rem;
 }
-textarea:focus { outline: none; border-color: var(--accent); }
+textarea:focus { outline: none; }
+textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 input[type="checkbox"] { accent-color: var(--accent-strong); width: 18px; height: 18px; margin: 0; }
 input[type="color"] { width: 2.4rem; height: 2.4rem; padding: 3px; border: 1px solid var(--border-strong); border-radius: 50%; background: transparent; cursor: pointer; }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
