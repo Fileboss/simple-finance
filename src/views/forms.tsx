@@ -75,7 +75,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
           </p>
         </section>
       ) : (
-        <form method="post" action="/saisie" class="card entry" data-unsaved>
+        <form method="post" action="/saisie" class="card entry" data-unsaved={props.error ? "dirty" : ""}>
           <input type="hidden" name="month" value={month} />
           <table class="entry-table">
             <thead>
@@ -353,7 +353,7 @@ export function ImportPreview(props: {
         </Notice>
       ) : (
         <Notice kind="error">
-          {failed.length} écart(s) avec le Sheet :{" "}
+          {failed.length} écart(s) avec le Sheet :{" "}
           {failed
             .map((c) => `${c.label} ${monthLabel(c.month)} : Sheet ${eur(c.expected)}, recalculé ${c.actual === null ? "—" : eur(c.actual)}`)
             .join(" ; ")}

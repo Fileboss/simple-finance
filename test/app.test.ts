@@ -56,6 +56,7 @@ test("saisie : montant invalide, valeur vide, correction, suppression", async ()
   const invalid = await post("/saisie", field("abc"));
   expect(invalid.status).toBe(400);
   const invalidHtml = await invalid.text();
+  expect(invalidHtml).toContain('data-unsaved="dirty"');
   expect(invalidHtml).toContain("Montant invalide");
   // Le champ fautif est marqué, relié au message et focalisé ; l'autre champ ne l'est pas.
   expect(invalidHtml).toMatch(new RegExp(`name="value_${epargne.id}"[^>]*aria-invalid="true" aria-describedby="erreur-${epargne.id}" autofocus`));
@@ -79,8 +80,9 @@ test("saisie : montant invalide, valeur vide, correction, suppression", async ()
   expect(await text(undo.headers.get("location")!)).toContain("Relevé de Epargne rétabli");
   expect(ledger.statementsFor("2026-02").get(epargne.id)).toEqual({ month: "2026-02", accountId: epargne.id, value: 106000, deposits: 5000 });
   // Un relevé saisi entre-temps n'est pas écrasé.
-  await post("/saisie/restaurer", { month: "2026-02", account: String(epargne.id), value: "1", deposits: "" });
+  const kept = await post("/saisie/restaurer", { month: "2026-02", account: String(epargne.id), value: "1", deposits: "" });
   expect(ledger.statementsFor("2026-02").get(epargne.id)?.value).toBe(106000);
+  expect(await text(kept.headers.get("location")!)).toContain("rien n’a été rétabli");
 });
 
 test("compte ouvert en cours de suivi : versements du premier mois obligatoires", async () => {

@@ -188,6 +188,7 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     // Après une suppression, le relevé supprimé revient dans l’URL pour pouvoir l’annuler.
     const deleted = ledger.account(Number(c.req.query("deleted")));
     const restored = ledger.account(Number(c.req.query("restored")));
+    const kept = ledger.account(Number(c.req.query("kept")));
     const value = Number(c.req.query("value"));
     const deposits = c.req.query("deposits");
     const undo =
@@ -198,7 +199,9 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
       ? `Relevé de ${deleted.name} supprimé pour ${monthLabel(month)}.`
       : restored
         ? `Relevé de ${restored.name} rétabli pour ${monthLabel(month)}.`
-        : undefined;
+        : kept
+          ? `Un relevé de ${kept.name} a été saisi depuis pour ${monthLabel(month)}\u202f: rien n’a été rétabli.`
+          : undefined;
     return c.html(<EntryForm month={month} rows={rows} notice={notice} undo={undo} />);
   });
 
@@ -280,7 +283,8 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     if (!isMonth(month) || !account || field(body, "value") === "" || !Number.isSafeInteger(value) || (deposits !== null && !Number.isSafeInteger(deposits))) {
       return c.text("Requête invalide", 400);
     }
-    if (!ledger.statementsFor(month).has(account.id)) ledger.saveStatement({ month, accountId: account.id, value, deposits });
+    if (ledger.statementsFor(month).has(account.id)) return c.redirect(`/saisie?month=${month}&kept=${account.id}`, 303);
+    ledger.saveStatement({ month, accountId: account.id, value, deposits });
     return c.redirect(`/saisie?month=${month}&restored=${account.id}`, 303);
   });
 
