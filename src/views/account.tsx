@@ -102,7 +102,7 @@ export function AccountPerformance(props: { account: Account; points: Point[]; y
           <section class="card chart-card">
             <h2>Évolution</h2>
             <div class="chart">
-              <canvas id="chart" aria-label={`Valorisation de ${account.name} par mois`} role="img" />
+              <canvas id="chart" aria-label={`Valorisation de ${account.name} par mois`} aria-describedby="mois-par-mois" role="img" />
             </div>
           </section>
 
@@ -146,7 +146,7 @@ export function AccountPerformance(props: { account: Account; points: Point[]; y
           <section class="card">
             <h2>Mois par mois</h2>
             <div class="table-wrap">
-              <table class="grid">
+              <table class="grid" id="mois-par-mois">
                 <thead>
                   <tr>
                     <th />

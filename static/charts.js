@@ -45,6 +45,8 @@
   new Chart(canvas, {
     data: { labels: data.labels, datasets },
     options: {
+      // « Réduire les animations » du système : le graphique s’affiche directement.
+      animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: "index", intersect: false },

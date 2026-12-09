@@ -128,14 +128,14 @@ export function Dashboard(props: { accounts: Account[]; data: Computed; month: s
       <section class="card chart-card">
         <h2>Évolution {year}</h2>
         <div class="chart">
-          <canvas id="chart" aria-label="Valorisation par compte et par mois" role="img" />
+          <canvas id="chart" aria-label="Valorisation par compte et par mois" aria-describedby="valorisation" role="img" />
         </div>
       </section>
 
       <section class="card">
         <h2>Valorisation par mois</h2>
         <div class="table-wrap" data-scroll="end">
-          <table class="grid">
+          <table class="grid" id="valorisation">
             <thead>
               <tr>
                 <th />
