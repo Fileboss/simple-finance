@@ -66,7 +66,17 @@ test("saisie : montant invalide, valeur vide, correction, suppression", async ()
   expect(await text("/saisie?month=2026-02")).toContain('formaction="/saisie/supprimer"');
   const res = await post("/saisie/supprimer", { month: "2026-02", account: String(epargne.id) });
   expect(ledger.statementsFor("2026-02").size).toBe(0);
-  expect(await text(res.headers.get("location")!)).toContain("Relevé de Epargne supprimé pour février 2026");
+  const page = await text(res.headers.get("location")!);
+  expect(page).toContain("Relevé de Epargne supprimé pour février 2026");
+  expect(page).toContain('action="/saisie/restaurer"');
+
+  // Annuler la suppression rétablit le relevé tel quel.
+  const undo = await post("/saisie/restaurer", { month: "2026-02", account: String(epargne.id), value: "106000", deposits: "5000" });
+  expect(await text(undo.headers.get("location")!)).toContain("Relevé de Epargne rétabli");
+  expect(ledger.statementsFor("2026-02").get(epargne.id)).toEqual({ month: "2026-02", accountId: epargne.id, value: 106000, deposits: 5000 });
+  // Un relevé saisi entre-temps n'est pas écrasé.
+  await post("/saisie/restaurer", { month: "2026-02", account: String(epargne.id), value: "1", deposits: "" });
+  expect(ledger.statementsFor("2026-02").get(epargne.id)?.value).toBe(106000);
 });
 
 test("compte ouvert en cours de suivi : versements du premier mois obligatoires", async () => {

@@ -112,7 +112,7 @@ export function Split(props: { invested: number | null; gained: number | null; p
 export const Dot = (props: { color: string }) => <span class="dot" style={`background:${props.color}`} />;
 
 export const Notice = (props: { kind?: "ok" | "error" | "warn"; children: Child }) => (
-  <p class={`notice ${props.kind ?? "ok"}`} role={props.kind === "error" ? "alert" : "status"}>
+  <div class={`notice ${props.kind ?? "ok"}`} role={props.kind === "error" ? "alert" : "status"}>
     {props.children}
-  </p>
+  </div>
 );

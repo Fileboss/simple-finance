@@ -299,6 +299,9 @@ summary { cursor: pointer; color: var(--muted); margin-bottom: 0.5rem; }
 .notice { padding: 0.75rem 1.1rem; border-radius: 14px; margin: 0 0 1.5rem; background: var(--ok-bg); color: var(--pos); }
 .notice.error { background: var(--err-bg); color: var(--neg); }
 .notice.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.notice .undo { display: inline; margin-left: 0.5rem; }
+button.link { min-height: 0; padding: 0.2rem 0.3rem; background: none; border: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+button.link:hover { background: none; color: var(--ink); }
 
 .empty { text-align: center; padding: 4rem 1.5rem; }
 .empty p { color: var(--muted); font-family: var(--serif); font-size: 1.15rem; }

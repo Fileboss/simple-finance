@@ -19,7 +19,14 @@ export interface EntryRow {
   error?: string;
 }
 
-export function EntryForm(props: { month: string; rows: EntryRow[]; error?: string; notice?: string }) {
+/** Relevé qui vient d’être supprimé, que la notice propose de rétablir. */
+export interface Undo {
+  accountId: number;
+  value: number;
+  deposits: number | null;
+}
+
+export function EntryForm(props: { month: string; rows: EntryRow[]; error?: string; notice?: string; undo?: Undo }) {
   const { month, rows } = props;
   return (
     <Layout title="Saisie" path="/saisie">
@@ -38,7 +45,22 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
         </form>
       </div>
       {props.error && <Notice kind="error">{props.error}</Notice>}
-      {props.notice && <Notice>{props.notice}</Notice>}
+      {props.notice && (
+        <Notice>
+          {props.notice}
+          {props.undo && (
+            <form method="post" action="/saisie/restaurer" class="undo">
+              <input type="hidden" name="month" value={month} />
+              <input type="hidden" name="account" value={String(props.undo.accountId)} />
+              <input type="hidden" name="value" value={String(props.undo.value)} />
+              <input type="hidden" name="deposits" value={props.undo.deposits === null ? "" : String(props.undo.deposits)} />
+              <button type="submit" class="link">
+                Annuler
+              </button>
+            </form>
+          )}
+        </Notice>
+      )}
       {rows.length === 0 ? (
         <section class="empty">
           <p>
