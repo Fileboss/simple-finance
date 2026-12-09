@@ -17,7 +17,13 @@ export interface EntryRow {
   value: string;
   deposits: string;
   error?: string;
+  /** Champ concerné par l’erreur : il est marqué invalide et relié au message. */
+  errorField?: "value" | "deposits";
 }
+
+/** Attributs d’un champ fautif : marqué invalide, relié au message, et focalisé s’il est le premier. */
+const invalid = (bad: boolean, errorId: string, first: boolean) =>
+  bad ? { "aria-invalid": "true" as const, "aria-describedby": errorId, autofocus: first } : {};
 
 /** Relevé qui vient d’être supprimé, que la notice propose de rétablir. */
 export interface Undo {
@@ -28,8 +34,9 @@ export interface Undo {
 
 export function EntryForm(props: { month: string; rows: EntryRow[]; error?: string; notice?: string; undo?: Undo }) {
   const { month, rows } = props;
+  const firstError = rows.find((r) => r.error);
   return (
-    <Layout title="Saisie" path="/saisie">
+    <Layout title="Saisie" path="/saisie" scripts={<script src="/static/unsaved.js" defer />}>
       <div class="page-head">
         <div>
           <h1>Saisie · {monthLabel(month)}</h1>
@@ -68,7 +75,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
           </p>
         </section>
       ) : (
-        <form method="post" action="/saisie" class="card entry">
+        <form method="post" action="/saisie" class="card entry" data-unsaved>
           <input type="hidden" name="month" value={month} />
           <table class="entry-table">
             <thead>
@@ -89,7 +96,11 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                     {r.opening && !r.error && (
                       <span class="field-hint">Premier relevé : versements = montant apporté ce mois-ci</span>
                     )}
-                    {r.error && <span class="field-error">{r.error}</span>}
+                    {r.error && (
+                      <span class="field-error" id={`erreur-${r.account.id}`}>
+                        {r.error}
+                      </span>
+                    )}
                   </th>
                   <td>
                     <input
@@ -99,6 +110,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                       autocomplete="off"
                       required
                       aria-label={`Valeur ${r.account.name}`}
+                      {...invalid(r.errorField === "value", `erreur-${r.account.id}`, r === firstError)}
                     />
                   </td>
                   <td>
@@ -110,6 +122,7 @@ export function EntryForm(props: { month: string; rows: EntryRow[]; error?: stri
                       placeholder={r.opening ? "montant apporté" : "inconnu"}
                       required={r.opening}
                       aria-label={`Versements ${r.account.name}`}
+                      {...invalid(r.errorField === "deposits", `erreur-${r.account.id}`, r === firstError)}
                     />
                   </td>
                   <td class="hide-sm muted">
@@ -209,7 +222,7 @@ export function AccountsPage(props: {
                       <label>
                         Performance affichée
                         <span class="suffix" data-suffix="%">
-                          <input name="baseline_perf" inputmode="decimal" placeholder="ex. 15" value={a.baselinePerf === null ? "" : String(a.baselinePerf).replace(".", ",")} />
+                          <input name="baseline_perf" inputmode="decimal" placeholder="ex. 15…" value={a.baselinePerf === null ? "" : String(a.baselinePerf).replace(".", ",")} />
                         </span>
                       </label>
                       <span class="or">ou</span>
@@ -219,7 +232,7 @@ export function AccountsPage(props: {
                           <input
                             name="baseline_invested"
                             inputmode="decimal"
-                            placeholder="ex. 2000,00"
+                            placeholder="ex. 2 000,00…"
                             value={a.baselinePerf === null && a.baselineInvested !== null ? centsToInput(a.baselineInvested) : ""}
                           />
                         </span>
@@ -298,6 +311,7 @@ export interface ImportInput {
   perf: string;
   invested: string;
   error?: string;
+  errorField?: "perf" | "invested";
 }
 
 export function ImportPreview(props: {
@@ -408,17 +422,21 @@ export function ImportPreview(props: {
                   <tr class={input.error ? "invalid" : undefined}>
                     <th scope="row">
                       {a.name}
-                      {input.error && <span class="field-error">{input.error}</span>}
+                      {input.error && (
+                        <span class="field-error" id={`erreur-${i}`}>
+                          {input.error}
+                        </span>
+                      )}
                     </th>
                     <td class="hide-sm muted">{last ? `${eur(last.value)} · ${monthLabel(last.month)}` : <Na />}</td>
                     <td>
                       <span class="suffix" data-suffix="%">
-                        <input name={`perf_${i}`} value={input.perf} inputmode="decimal" autocomplete="off" placeholder="ex. 15" aria-label={`Performance ${a.name}`} disabled={!last} />
+                        <input name={`perf_${i}`} value={input.perf} inputmode="decimal" autocomplete="off" placeholder="ex. 15…" aria-label={`Performance ${a.name}`} disabled={!last} {...invalid(input.errorField === "perf", `erreur-${i}`, true)} />
                       </span>
                     </td>
                     <td>
                       <span class="suffix" data-suffix="€">
-                        <input name={`invested_${i}`} value={input.invested} inputmode="decimal" autocomplete="off" placeholder="ex. 2000,00" aria-label={`Capital investi ${a.name}`} disabled={!last} />
+                        <input name={`invested_${i}`} value={input.invested} inputmode="decimal" autocomplete="off" placeholder="ex. 2 000,00…" aria-label={`Capital investi ${a.name}`} disabled={!last} {...invalid(input.errorField === "invested", `erreur-${i}`, true)} />
                       </span>
                     </td>
                   </tr>

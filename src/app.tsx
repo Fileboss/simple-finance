@@ -221,14 +221,24 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
       };
       let value: number | null = null;
       let deposits: number | null = null;
+      const fail = (field: "value" | "deposits", error: string) => {
+        row.error = error;
+        row.errorField = field;
+      };
       try {
         value = parseCents(row.value);
-        deposits = parseCents(row.deposits);
-        if (value === null) row.error = "Valeur obligatoire";
-        else if (row.opening && value !== null && deposits === null)
-          row.error = "Premier relevé : indique le montant apporté dans Versements, sinon toute la valeur compte comme un gain.";
+        if (value === null) fail("value", "Valeur obligatoire");
       } catch (e) {
-        row.error = (e as Error).message;
+        fail("value", (e as Error).message);
+      }
+      if (!row.error) {
+        try {
+          deposits = parseCents(row.deposits);
+          if (row.opening && deposits === null)
+            fail("deposits", "Premier relevé\u202F: indique le montant apporté dans Versements, sinon toute la valeur compte comme un gain.");
+        } catch (e) {
+          fail("deposits", (e as Error).message);
+        }
       }
       return { row, value, deposits };
     });
@@ -413,9 +423,12 @@ export function createApp(store: Store, options: { secureCookie?: boolean } = {}
     const baselines: Baseline[] = [];
     for (const [i, input] of inputs.entries()) {
       try {
+        input.errorField = "perf";
         const perf = parsePercent(input.perf);
         if (perf !== null && perf <= -100) throw new Error("La performance doit être supérieure à -100 %");
+        input.errorField = "invested";
         baselines.push({ perf, invested: perf === null ? parseCents(input.invested) : null });
+        input.errorField = undefined;
       } catch (e) {
         input.error = (e as Error).message;
         return c.html(preview(c.var.ledger, csv, { inputs, error: `${data.accounts[i]!.name} : ${input.error}` }), 400);

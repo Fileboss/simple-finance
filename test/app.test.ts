@@ -55,7 +55,11 @@ test("saisie : montant invalide, valeur vide, correction, suppression", async ()
   const field = (value: string, deposits = "0") => ({ month: "2026-02", [`value_${epargne.id}`]: value, [`deposits_${epargne.id}`]: deposits });
   const invalid = await post("/saisie", field("abc"));
   expect(invalid.status).toBe(400);
-  expect(await invalid.text()).toContain("Montant invalide");
+  const invalidHtml = await invalid.text();
+  expect(invalidHtml).toContain("Montant invalide");
+  // Le champ fautif est marqué, relié au message et focalisé ; l'autre champ ne l'est pas.
+  expect(invalidHtml).toMatch(new RegExp(`name="value_${epargne.id}"[^>]*aria-invalid="true" aria-describedby="erreur-${epargne.id}" autofocus`));
+  expect(invalidHtml).not.toMatch(new RegExp(`name="deposits_${epargne.id}"[^>]*aria-invalid`));
   const empty = await post("/saisie", { ...field(""), month: "2026-01" });
   expect(await empty.text()).toContain("Valeur obligatoire");
   expect(ledger.statementsFor("2026-01").get(epargne.id)?.value).toBe(100000);
